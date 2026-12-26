@@ -1,0 +1,32 @@
+# Build outputs and bundled runtimes
+**/bin/
+**/obj/
+dist/
+dev-build/
+build-*/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.nupkg
+
+# IDE and environment files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.env
+.env.*
+*.local
+__pycache__/
+*.pyc
+
+# Generated installer manifest
+installer/uninstall-files.nsh
+
+# User backup settings/data (never commit)
+config.json
+config.json.lock
+DriveVault-*/
+vault.id
