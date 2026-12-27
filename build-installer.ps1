@@ -1,4 +1,4 @@
-param([string]$MakeNsis = "C:\Program Files (x86)\NSIS\makensis.exe")
+param([string]$MakeNsis = "C:\Program Files (x86)\NSIS\makensis.exe", [string]$OutputPath = "")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $env:DOTNET_CLI_TELEMETRY_OPTOUT="1"
@@ -28,7 +28,8 @@ foreach ($dir in Get-ChildItem $payload -Recurse -Directory | Sort-Object { $_.F
   $commands+=('RMDir "$INSTDIR\'+$relative+'"')
 }
 [IO.File]::WriteAllLines($include, [string[]]$commands, [Text.UTF8Encoding]::new($false))
-$setup=Join-Path $build "DriveVault-v3-Native-Setup-x64.exe"
+$setup=if($OutputPath){[IO.Path]::GetFullPath($OutputPath)}else{Join-Path $build "DriveVault-v3-Native-Setup-x64.exe"}
+New-Item -ItemType Directory -Path (Split-Path -Parent $setup) -Force | Out-Null
 & $MakeNsis "/DPAYLOAD=$payload" "/DUNINSTALL_FILES=$include" "/DOUTPUT=$setup" (Join-Path $PSScriptRoot 'installer/DriveVault.nsi')
 if ($LASTEXITCODE -ne 0) {throw "NSIS installer build failed"}
 Write-Host "Installer: $setup"

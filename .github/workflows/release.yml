@@ -45,14 +45,13 @@ jobs:
       - name: Build and verify installer payload
         shell: pwsh
         run: |
-          ./build-installer.ps1
-          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-          $installer = Get-ChildItem -Path build-setup-* -Recurse -File -Filter 'DriveVault-v3-Native-Setup-x64.exe' | Select-Object -First 1
-          if (!$installer) { throw 'Installer not found' }
-          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
-          Copy-Item $installer.FullName release-assets/
-          $hash = (Get-FileHash "release-assets/$($installer.Name)" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $($installer.Name)" | Set-Content release-assets/SHA256SUMS.txt -Encoding ascii
+          $releaseDir=Join-Path $PWD 'release-assets'
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+          $installer=Join-Path $releaseDir 'DriveVault-v3-Native-Setup-x64.exe'
+          ./build-installer.ps1 -OutputPath $installer
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Installer not found at requested output path' }
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DriveVault-v3-Native-Setup-x64.exe" | Set-Content (Join-Path $releaseDir 'SHA256SUMS.txt') -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: DriveVault-Windows-x64
