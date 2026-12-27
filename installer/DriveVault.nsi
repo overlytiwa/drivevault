@@ -19,11 +19,11 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 ShowInstDetails show
 ShowUninstDetails show
-VIProductVersion "2.0.0.0"
+VIProductVersion "3.0.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "DriveVault"
 VIAddVersionKey /LANG=1033 "FileDescription" "DriveVault native backup utility setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "2.0.0"
-VIAddVersionKey /LANG=1033 "ProductVersion" "2.0.0"
+VIAddVersionKey /LANG=1033 "FileVersion" "3.0.0"
+VIAddVersionKey /LANG=1033 "ProductVersion" "3.0.0"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "DriveVault"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\DriveVault.exe"
@@ -80,7 +80,7 @@ Section "DriveVault" SEC_APP
   CreateShortcut "$SMPROGRAMS\DriveVault\DriveVault.lnk" "$INSTDIR\DriveVault.exe" "" "$INSTDIR\DriveVault.exe"
   CreateShortcut "$SMPROGRAMS\DriveVault\Uninstall DriveVault.lnk" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "DisplayName" "DriveVault"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "DisplayVersion" "2.0.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "DisplayVersion" "3.0.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "Publisher" "DriveVault"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DriveVault" "DisplayIcon" "$INSTDIR\DriveVault.exe"

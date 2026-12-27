@@ -1,0 +1,87 @@
+name: Build and publish DriveVault
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - 'engine/**'
+      - 'installer/**'
+      - 'tests/**'
+      - 'build-installer.ps1'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drivevault-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compile and test backup engine
+        run: |
+          dotnet build engine/DriveVault.Engine.csproj -c Release -o "$RUNNER_TEMP/drivevault-engine"
+          python3 tests/smoke.py dotnet "$RUNNER_TEMP/drivevault-engine/DriveVault.Engine.dll"
+  windows-installer:
+    runs-on: windows-2022
+    needs: core-tests
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          }
+      - name: Build and verify installer payload
+        shell: pwsh
+        run: |
+          ./build-installer.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          $installer = Get-ChildItem -Path build-setup-* -Recurse -File -Filter 'DriveVault-v3-Native-Setup-x64.exe' | Select-Object -First 1
+          if (!$installer) { throw 'Installer not found' }
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
+          Copy-Item $installer.FullName release-assets/
+          $hash = (Get-FileHash "release-assets/$($installer.Name)" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Set-Content release-assets/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DriveVault-Windows-x64
+          path: release-assets/*
+          if-no-files-found: error
+  publish:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    needs: windows-installer
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: DriveVault-Windows-x64
+          path: release-assets
+      - name: Publish preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd release-assets
+          sha256sum -c SHA256SUMS.txt
+          tag=v3.0.0
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; preserving published assets."
+            exit 0
+          fi
+          gh release create "$tag" DriveVault-v3-Native-Setup-x64.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "DriveVault 3.0 — Windows preview" --prerelease \
+            --notes "Multiple independent backup drives with per-file/folder destination choices, strong lossless compression, separate Windows driver export, and restore compatibility with v2 vaults. The installer includes the runtime. Core backup/restore tests passed; real Windows drive reconnection and elevated driver export still need hardware testing."

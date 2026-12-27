@@ -1,60 +1,77 @@
-DriveVault 2.0 — Native Windows x64
-============================
-A local daily backup utility using native .NET WinForms only (no Electron). No account, network,
-subscription or cloud storage.
+DriveVault 3.0 — Native Windows x64
+==================================
 
-INSTALL: Run DriveVault-v2-Native-Setup-x64.exe on Windows 10/11 x64.
-The installer includes the .NET Desktop Runtime and backup engine's runtime.
-No external runtime, additional download, internet, admin permission or Electron
-is needed. It installs for your Windows account only to LocalAppData\Programs\DriveVault.
-Open DriveVault from Start. The installer is unsigned; Windows may warn.
-Quit any older version using its tray icon and wait for backups to finish.
-Existing settings and external backup vaults are preserved during installation
-and uninstall. Startup is off by default unless you already opted in; change
-the "Start when I sign in" checkbox any time.
-Uninstall via Windows Settings > Apps or the Start menu. This removes the app,
-not your existing backups or config.
+Back up only the files and folders you select, to as many external hard drives
+and flash drives as you need. No cloud, account, Electron, system images or
+automatic settings collection. Driver export is separate and runs only when
+you click Backup drivers.
 
-The program lives in the notification area (system tray). Closing its window
-does not quit it. Click or right-click the tray icon to reopen, back up, or quit.
-Enable "Start when I sign in" if you want automatic backups after logon.
+INSTALL
+Run DriveVault-v3-Native-Setup-x64.exe on Windows 10/11 x64 after quitting
+the old DriveVault from its notification-area icon. The installer bundles
+.NET and the backup engine; no separate runtime/download is needed.
+It is unsigned. Existing configuration and v2 vaults are preserved.
+Uninstall removes application files, not user settings or backup vaults.
 
-SETUP: Add any folders and/or individual files. Connect your external hard drive,
-then Choose folder under Backup location. DriveVault creates a separate vault
-inside the folder you choose. Do not edit, move or delete that vault. The OS volume
-identity plus a unique marker identify it if the drive letter changes. Drives
-without the matching identifier are not used. This is not a mirroring utility:
-the contents of the source are never removed, and previously archived data is
-never purged by DriveVault. The system Windows volume is refused as a destination.
-Scheduled backup runs once per local calendar day, as long as the app is running;
-if the drive is absent the app catches up on connection. Back up now is manual.
-Failed/partial runs retry approximately every 15 minutes. Selecting new sources
-also marks backup as due. The application must run while signed into Windows.
+BACK UP
+1. Add individual files and/or folders. At the drive-selection prompt, choose All
+   drives (including future drives), or check one or more specific drives.
+   Select an existing source and use Choose drives to change its destinations.
+2. Click Add drive / existing vault, choose a folder on an external drive,
+   and repeat for more drives. Each gets its own separate vault and history.
+3. Click Back up now to copy selected data to each connected drive that is assigned to those selections.
+   Start when I sign in lets DriveVault stay in the notification area.
+   It backs up each connected drive daily independently, catches up on
+   reconnect, and retries unsuccessful due backups. A disconnected drive
+   does not block the other destinations.
 
-BACKUPS: Each run saves a dated manifest and SHA-256 content blobs. Repeated
-identical files use the same stored content; changed versions are kept separately.
-Copied content is verified before it is committed. Missing, locked, changing or
-inaccessible files and junctions/symbolic links are reported as skipped/errors;
-the previous backups remain. A partial run is not a successful daily backup.
-No snapshot matches deleted sources unless an older snapshot is selected.
-No automatic retention policy: old versions accumulate, so check free disk space.
-Disconnecting mid-backup can produce an incomplete/partial run or orphaned blobs,
-not a replacement of prior versions. Do not eject a drive while a backup runs.
-Files are stored unencrypted; keep the drive physically secure. This is not a
-system image or database-aware backup, and doesn't copy Windows ACLs or ADS.
+Strong compression: new data uses the .NET Brotli SmallestSize mode. Each
+file is split into independent 64 MiB segments before compression, so large
+files also work on FAT32 flash drives if enough space is available. Data
+that cannot be compressed smaller is kept raw to avoid wasting space.
+Files are deduplicated by SHA-256 within each vault; no changed version is
+automatically deleted. Old v2 uncompressed blobs remain readable and are
+reused rather than rewritten. Already compressed photos/videos/ZIPs may not
+shrink much. The initial backup can be slow. Do not disconnect during a run.
 
-RESTORE: Reconnect the drive. Click Restore files and select a dated snapshot.
-Select an empty folder; restored copies are separated by source name and unique
-ID. Existing files are not overwritten. Restored file content is verified against
-its stored SHA-256 hash. Keep the app and vault together. The "snapshots" JSON
-files map source file paths to content hashes in the "content" directory; they
-are a documented recovery route even if the app's settings are lost. Keep your
-vault on a separate safe drive; backup apps cannot protect against drive loss.
+The drive is identified by a Windows volume GUID and a unique vault marker.
+After reinstalling Windows or changing computers, select the existing
+DriveVault-... folder itself with Add drive / existing vault (not its
+parent) to reattach its contents; restore does not depend on the original
+computer's config. If a stale entry exists, remove it from the list first.
+Removing a drive from the list never erases its vault or silently sends files
+assigned to that drive everywhere else. Only selections
+are backed up. Junctions, symlinks, locked/changing/missing files are
+reported, not followed. Previous snapshots are not overwritten. There
+is no automatic retention deletion and backups are not encrypted; keep
+your backup drives secure. This is not a complete Windows image, nor a
+Windows ACL/ADS/database-aware backup.
 
-TESTING: Native WinForms and engine compiled self-contained for Windows x64; core engine CLI
-backup/restore tests executed on Linux with disposable files. Native Windows
-window/tray, volume GUID reconnection, sign-in startup, and physical drive faults
-still need testing on your PC. Start by backing up a disposable folder and file, edit
-one, run again, and restore the first snapshot into an empty folder. Check both
-files, then unplug the drive and confirm the app waits. Do this before trusting
-the app with valuable files.
+DRIVERS
+Click Backup drivers. The app asks for administrator permission to run
+the official Windows PnPUtil export command. This exports the third-party
+driver packages in Windows' driver store to a temporary folder, then creates
+a separate compressed driver snapshot on each connected selected drive.
+It does not install, delete, modify or update any driver. Built-in Windows
+drivers are already supplied by Windows; not all vendor utility programs or
+device-specific settings are included. If another drive is offline, reconnect
+it and click Backup drivers again. The temporary export needs available
+local disk space, and is removed when the operation finishes.
+
+RESTORE
+Connect a backup drive, click Restore files and choose its dated Files or
+Drivers snapshot. Choose a new empty folder outside all backup vaults.
+Every restored file is decompressed and verified against its original
+SHA-256 hash; existing files aren't overwritten. Driver snapshots restore
+the exported INF packages into ordinary folders, not directly into Windows.
+To reinstall drivers after a new Windows installation, use Device Manager
+or PnPUtil on the restored packages only as appropriate for that hardware.
+
+TEST
+Core engine tests passed for multiple drives, offline catch-up, per-drive
+daily status, strong compression, large-file segments, deduplication, exact
+restore, v2 compatibility, reattaching a vault, isolated driver snapshots,
+corrupt content detection, no overwrites, and per-source destination combinations. Windows UI, UAC driver export,
+physical USB reconnect, and NTFS/FAT32 behavior require your Windows test.
+Always make a trial backup of a disposable folder on each drive and restore
+it before relying on this app to protect important data.

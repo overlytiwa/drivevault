@@ -28,7 +28,7 @@ foreach ($dir in Get-ChildItem $payload -Recurse -Directory | Sort-Object { $_.F
   $commands+=('RMDir "$INSTDIR\'+$relative+'"')
 }
 [IO.File]::WriteAllLines($include, [string[]]$commands, [Text.UTF8Encoding]::new($false))
-$setup=Join-Path $build "DriveVault-v2-Native-Setup-x64.exe"
+$setup=Join-Path $build "DriveVault-v3-Native-Setup-x64.exe"
 & $MakeNsis "/DPAYLOAD=$payload" "/DUNINSTALL_FILES=$include" "/DOUTPUT=$setup" (Join-Path $PSScriptRoot 'installer/DriveVault.nsi')
 if ($LASTEXITCODE -ne 0) {throw "NSIS installer build failed"}
 Write-Host "Installer: $setup"
