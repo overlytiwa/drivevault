@@ -74,7 +74,7 @@ Section "DriveVault" SEC_APP
   SetShellVarContext current
   SetOutPath "$INSTDIR"
   SetOverwrite on
-  File /r "${PAYLOAD}/*"
+  File /r "${PAYLOAD}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\DriveVault"
   CreateShortcut "$SMPROGRAMS\DriveVault\DriveVault.lnk" "$INSTDIR\DriveVault.exe" "" "$INSTDIR\DriveVault.exe"
